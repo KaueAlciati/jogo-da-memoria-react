@@ -1,31 +1,36 @@
-/* reset básico do template */
 .App {
   text-align: center;
   min-height: 100vh;
-  background: #0f172a; /* azul bem escuro */
-  color: #e2e8f0; /* cinza claro */
+  background: #0f172a; /* fundo escuro */
+  color: #e2e8f0;
 }
 
 .App-header {
   margin: 0 auto;
-  max-width: 720px;
-  padding: 48px 20px 72px;
+  max-width: 760px;
+  padding: 48px 20px 80px;
 }
 
 h1 {
-  margin-bottom: 16px;
-  font-size: 2.2rem;
-  letter-spacing: 0.5px;
+  font-size: 2.1rem;
+  margin-bottom: 6px;
 }
 
-.task-form {
+.subtitle {
+  color: #94a3b8;
+  margin-bottom: 20px;
+}
+
+.cep-form {
   display: flex;
   gap: 8px;
-  margin: 16px 0 8px;
+  justify-content: center;
+  margin-bottom: 16px;
 }
 
-.task-input {
-  flex: 1;
+.cep-input {
+  width: 100%;
+  max-width: 360px;
   padding: 12px 14px;
   border-radius: 10px;
   border: 1px solid #334155;
@@ -34,127 +39,155 @@ h1 {
   outline: none;
 }
 
-.task-input:focus {
-  border-color: #22c55e; /* verde */
+.cep-input[aria-invalid="true"] {
+  border-color: #ef4444;
+}
+
+.cep-input:focus {
+  border-color: #22c55e;
   box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.2);
 }
 
-.add-btn {
+.search-btn {
   padding: 12px 16px;
-  border-radius: 10px;
   border: none;
+  border-radius: 10px;
   background: #22c55e;
-  color: #0a0f1a;
+  color: #0b1220;
   font-weight: 700;
   cursor: pointer;
 }
 
-.add-btn:hover {
-  filter: brightness(0.95);
+.search-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
 }
 
-.toolbar {
+.alert.error {
+  margin: 10px auto 0;
+  max-width: 560px;
+  background: rgba(239, 68, 68, 0.12);
+  border: 1px solid #ef4444;
+  color: #fecaca;
+  padding: 12px 14px;
+  border-radius: 10px;
+  text-align: left;
+}
+
+.card {
+  margin: 18px auto 10px;
+  max-width: 560px;
+  background: #0b1220;
+  border: 1px solid #1f2a3b;
+  border-radius: 14px;
+  padding: 16px;
+  text-align: left;
+}
+
+.card-row {
+  display: grid;
+  grid-template-columns: 140px 1fr;
+  gap: 10px;
+  padding: 8px 0;
+  border-bottom: 1px solid #1f2a3b;
+}
+
+.card-row:last-child {
+  border-bottom: 0;
+}
+
+.card-row span {
+  color: #94a3b8;
+}
+
+.card-actions {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 12px 16px;
-  justify-content: space-between;
-  margin: 14px 0 10px;
+  gap: 10px;
+  margin-top: 14px;
 }
 
-.filters {
-  display: flex;
-  gap: 8px;
-}
-
-.filters button {
+.card-actions button,
+.card-actions .maps {
   padding: 8px 12px;
-  border-radius: 999px;
+  border-radius: 10px;
   border: 1px solid #334155;
   background: #0b1220;
   color: #e2e8f0;
+  text-decoration: none;
   cursor: pointer;
 }
 
-.filters button.active,
-.filters button:hover {
+.card-actions button:hover,
+.card-actions .maps:hover {
   border-color: #22c55e;
 }
 
-.counters {
-  display: flex;
-  gap: 12px;
-  font-size: 0.95rem;
-  color: #cbd5e1;
+.history {
+  margin-top: 28px;
+  text-align: left;
 }
 
-.task-list {
+.history-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+h2 {
+  font-size: 1.2rem;
+  margin-bottom: 8px;
+}
+
+.clear-btn {
+  border: 1px solid #ef4444;
+  color: #ef4444;
+  background: transparent;
+  border-radius: 10px;
+  padding: 6px 10px;
+  cursor: pointer;
+}
+
+.clear-btn:hover {
+  background: rgba(239, 68, 68, 0.1);
+}
+
+.muted {
+  color: #94a3b8;
+}
+
+.history-list {
   list-style: none;
   padding: 0;
-  margin-top: 16px;
+  margin-top: 8px;
   display: grid;
   gap: 10px;
 }
 
-.task {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
+.history-item {
   background: #0b1220;
   border: 1px solid #1f2a3b;
   border-radius: 12px;
   padding: 10px 12px;
-}
-
-.task-left {
   display: flex;
   align-items: center;
-  gap: 10px;
-  text-align: left;
-}
-
-.task input[type="checkbox"] {
-  width: 18px;
-  height: 18px;
+  justify-content: space-between;
   cursor: pointer;
-  accent-color: #22c55e;
 }
 
-.task .title {
-  font-size: 1rem;
+.history-item:hover {
+  border-color: #22c55e;
 }
 
-.task.done .title {
-  text-decoration: line-through;
+.history-item .left {
+  display: grid;
+}
+
+.history-item .desc {
   color: #94a3b8;
+  font-size: 0.92rem;
 }
 
-.remove-btn {
-  background: transparent;
-  border: 1px solid #ef4444;
-  color: #ef4444;
-  padding: 6px 10px;
-  border-radius: 8px;
-  cursor: pointer;
-}
-
-.remove-btn:hover {
-  background: rgba(239, 68, 68, 0.1);
-}
-
-.clear-btn {
-  margin-top: 18px;
-  background: #ef4444;
-  color: #0a0f1a;
-  border: none;
-  padding: 10px 14px;
-  border-radius: 10px;
-  cursor: pointer;
-}
-
-.empty {
-  padding: 18px;
-  border: 1px dashed #334155;
-  border-radius: 12px;
+.history-item .time {
   color: #94a3b8;
+  font-size: 0.86rem;
 }
