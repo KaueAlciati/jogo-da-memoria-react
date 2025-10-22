@@ -1,182 +1,107 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import "./App.css";
 
+const emojis = ["🍰", "🍭", "🍩", "🍫", "🧁", "🍪", "🍦", "🥧"];
+
 export default function App() {
-  const [cepInput, setCepInput] = useState("");
-  const [data, setData] = useState(null);
-  const [status, setStatus] = useState("idle"); // idle | loading | error | ok
-  const [errorMsg, setErrorMsg] = useState("");
-  const [history, setHistory] = useState(() => {
-    try {
-      const saved = localStorage.getItem("cep_history");
-      return saved ? JSON.parse(saved) : [];
-    } catch {
-      return [];
-    }
-  });
+  const [cards, setCards] = useState([]);
+  const [flipped, setFlipped] = useState([]); // índice dos virados
+  const [matched, setMatched] = useState([]); // índice dos pares
+  const [moves, setMoves] = useState(0);
+  const [disabled, setDisabled] = useState(false);
+  const [won, setWon] = useState(false);
 
+  // cria os pares e embaralha ao iniciar
   useEffect(() => {
-    localStorage.setItem("cep_history", JSON.stringify(history));
-  }, [history]);
+    const shuffled = [...emojis, ...emojis]
+      .sort(() => Math.random() - 0.5)
+      .map((emoji, index) => ({ id: index, emoji }));
+    setCards(shuffled);
+  }, []);
 
-  function maskCep(v) {
-    // mantém somente números e aplica 99999-999
-    const n = v.replace(/\D/g, "").slice(0, 8);
-    return n.length > 5 ? `${n.slice(0, 5)}-${n.slice(5)}` : n;
-  }
+  // checa vitória
+  useEffect(() => {
+    if (matched.length === emojis.length * 2) setWon(true);
+  }, [matched]);
 
-  const isValidCep = useMemo(() => /^\d{5}-?\d{3}$/.test(cepInput), [cepInput]);
+  function handleFlip(index) {
+    if (disabled) return;
+    if (flipped.includes(index) || matched.includes(index)) return;
 
-  async function fetchCep(cepRaw) {
-    const onlyNums = cepRaw.replace(/\D/g, "");
-    setStatus("loading");
-    setErrorMsg("");
-    setData(null);
-    try {
-      const res = await fetch(`https://viacep.com.br/ws/${onlyNums}/json/`);
-      if (!res.ok) throw new Error("Falha na consulta");
-      const json = await res.json();
-      if (json.erro) throw new Error("CEP não encontrado");
-      setData(json);
-      setStatus("ok");
-      // guarda no histórico evitando duplicados
-      setHistory((prev) => {
-        const exists = prev.find((c) => c.cep === json.cep);
-        const item = {
-          cep: json.cep,
-          logradouro: json.logradouro,
-          bairro: json.bairro,
-          localidade: json.localidade,
-          uf: json.uf,
-          ts: Date.now(),
-        };
-        const next = exists
-          ? [item, ...prev.filter((c) => c.cep !== json.cep)]
-          : [item, ...prev].slice(0, 10);
-        return next;
-      });
-    } catch (err) {
-      setStatus("error");
-      setErrorMsg(err.message || "Erro ao buscar CEP");
+    const newFlipped = [...flipped, index];
+    setFlipped(newFlipped);
+
+    if (newFlipped.length === 2) {
+      setDisabled(true);
+      setMoves((m) => m + 1);
+
+      const [first, second] = newFlipped;
+      if (cards[first].emoji === cards[second].emoji) {
+        // é par
+        setMatched((prev) => [...prev, first, second]);
+        setFlipped([]);
+        setDisabled(false);
+      } else {
+        // não é par → desvira após 1s
+        setTimeout(() => {
+          setFlipped([]);
+          setDisabled(false);
+        }, 1000);
+      }
     }
   }
 
-  function onSubmit(e) {
-    e.preventDefault();
-    if (!isValidCep) {
-      setStatus("error");
-      setErrorMsg("Informe um CEP válido (apenas números, ex: 01001-000).");
-      return;
-    }
-    fetchCep(cepInput);
-  }
-
-  function fromHistory(cep) {
-    setCepInput(maskCep(cep));
-    fetchCep(cep);
-  }
-
-  function clearHistory() {
-    setHistory([]);
-  }
-
-  function copy(text) {
-    navigator.clipboard?.writeText(text);
+  function resetGame() {
+    const shuffled = [...emojis, ...emojis]
+      .sort(() => Math.random() - 0.5)
+      .map((emoji, index) => ({ id: index, emoji }));
+    setCards(shuffled);
+    setFlipped([]);
+    setMatched([]);
+    setMoves(0);
+    setWon(false);
+    setDisabled(false);
   }
 
   return (
     <div className="App">
       <header className="App-header">
-        <h1>Buscador de CEP</h1>
-        <p className="subtitle">Consulte endereços usando a API ViaCEP.</p>
+        <h1>Jogo da Memória 🍬</h1>
+        <p className="subtitle">Encontre todos os pares com o menor número de jogadas!</p>
 
-        <form className="cep-form" onSubmit={onSubmit}>
-          <input
-            className="cep-input"
-            placeholder="Digite o CEP (ex: 01001-000)"
-            value={cepInput}
-            onChange={(e) => setCepInput(maskCep(e.target.value))}
-            inputMode="numeric"
-            maxLength={9}
-            aria-invalid={!isValidCep && cepInput.length > 0}
-          />
-          <button className="search-btn" type="submit" disabled={!isValidCep || status === "loading"}>
-            {status === "loading" ? "Buscando..." : "Buscar"}
+        <div className="stats">
+          <span>Movimentos: {moves}</span>
+          <button className="reset-btn" onClick={resetGame}>
+            Reiniciar
           </button>
-        </form>
+        </div>
 
-        {status === "error" && <div className="alert error">{errorMsg}</div>}
-
-        {status === "ok" && data && (
-          <div className="card">
-            <div className="card-row">
-              <span>CEP</span>
-              <strong>{data.cep}</strong>
-            </div>
-            <div className="card-row">
-              <span>Logradouro</span>
-              <strong>{data.logradouro || "—"}</strong>
-            </div>
-            <div className="card-row">
-              <span>Bairro</span>
-              <strong>{data.bairro || "—"}</strong>
-            </div>
-            <div className="card-row">
-              <span>Cidade/UF</span>
-              <strong>
-                {data.localidade} / {data.uf}
-              </strong>
-            </div>
-            <div className="card-actions">
-              <button onClick={() => copy(`${data.logradouro}, ${data.bairro}, ${data.localidade}/${data.uf}`)}>
-                Copiar endereço
-              </button>
-              <a
-                className="maps"
-                href={`https://www.google.com/maps/search/${encodeURIComponent(
-                  `${data.logradouro}, ${data.bairro}, ${data.localidade} - ${data.uf}`
-                )}`}
-                target="_blank"
-                rel="noreferrer"
+        <div className="grid">
+          {cards.map((card, index) => {
+            const isFlipped = flipped.includes(index) || matched.includes(index);
+            return (
+              <div
+                key={card.id}
+                className={`card ${isFlipped ? "flipped" : ""}`}
+                onClick={() => handleFlip(index)}
               >
-                Abrir no Maps
-              </a>
-            </div>
+                <div className="inner">
+                  <div className="front">{card.emoji}</div>
+                  <div className="back">?</div>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+
+        {won && (
+          <div className="winner">
+            🎉 Parabéns! Você venceu em {moves} movimentos!
+            <button className="play-again" onClick={resetGame}>
+              Jogar novamente
+            </button>
           </div>
         )}
-
-        <section className="history">
-          <div className="history-top">
-            <h2>Histórico</h2>
-            {history.length > 0 && (
-              <button className="clear-btn" onClick={clearHistory}>
-                Limpar
-              </button>
-            )}
-          </div>
-
-          {history.length === 0 ? (
-            <p className="muted">As últimas buscas aparecerão aqui.</p>
-          ) : (
-            <ul className="history-list">
-              {history.map((h) => (
-                <li key={h.cep} className="history-item" onClick={() => fromHistory(h.cep)}>
-                  <div className="left">
-                    <strong>{h.cep}</strong>
-                    <span className="desc">
-                      {h.logradouro ? `${h.logradouro}, ` : ""}
-                      {h.bairro ? `${h.bairro}, ` : ""}
-                      {h.localidade} / {h.uf}
-                    </span>
-                  </div>
-                  <span className="time">
-                    {new Date(h.ts).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" })}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
       </header>
     </div>
   );
